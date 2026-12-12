@@ -373,7 +373,8 @@ async function setupCoverage() {
     }
     try {
       const [index, quality] = await Promise.all([
-        Store.index(state.st), Store.quality(state.st).catch(() => null)
+        state.doc_years ? { ...state, n_leaf_rows: state.leaf_rows } : Store.index(state.st),
+        Store.quality(state.st).catch(() => null)
       ]);
       if (selected !== state) return;
       const years = index.doc_years;

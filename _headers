@@ -1,0 +1,15 @@
+# HTML always revalidates. Change ?v= when updating a stylesheet or script.
+/public-finance/css/*
+  Cache-Control: public, max-age=86400
+/public-finance/js/*
+  Cache-Control: public, max-age=86400
+/styles.css
+  Cache-Control: public, max-age=86400
+/app.js
+  Cache-Control: public, max-age=86400
+/public-finance/assets/*
+  Cache-Control: public, max-age=86400
+
+# Reuse recent downloads between views, but check for new budget releases after five minutes.
+/public-finance/data/*
+  Cache-Control: public, max-age=300

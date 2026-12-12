@@ -8,12 +8,29 @@
   const list = $('#states');
   const status = $('#lmeta');
 
+  // Cloudflare redirects .html links. Keep file names for plain static previews.
+  const suffix = location.hostname === 'indiapublicfinancelab.info' ? '' : '.html';
+
+  function warmOnIntent(target, state) {
+    const network = navigator.connection;
+    if (network?.saveData || ['slow-2g', '2g'].includes(network?.effectiveType)) return;
+    // Both views use the same index. Store shares requests and evicts failures.
+    const warm = () => Store.index(state.st).catch(() => {});
+    let timer;
+    target.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse') timer = setTimeout(warm, 100);
+    });
+    target.addEventListener('pointerleave', () => clearTimeout(timer));
+    target.addEventListener('focus', warm);
+  }
+
   function row(state, code, name) {
     const root = PORTAL.root + state.st + '/';
     const account = code ? state.name + ' · ' + code + ' · ' + name : state.name;
     const link = (page, hash, text) => {
       const a = document.createElement('a');
-      a.href = root + page + '.html' + (code ? hash + encodeURIComponent(code) : '');
+      warmOnIntent(a, state);
+      a.href = root + page + suffix + (code ? hash + encodeURIComponent(code) : '');
       a.textContent = text;
       a.setAttribute('aria-label', text === state.name ? account : text + ' · ' + account);
       return a;
@@ -97,7 +114,7 @@
     window.addEventListener('pageshow', event => { if (event.persisted) render(); });
     $('#budget-search').addEventListener('submit', event => {
       event.preventDefault();
-      const first = list.querySelector('a[href*="/explore.html"]');
+      const first = list.querySelector('a[href*="/explore"]');
       if (list.childElementCount === 1) first.click();
       else first?.focus();
     });
@@ -116,9 +133,12 @@
 
   Store.states().then(({states}) => {
     directory(states.sort((a, b) => a.name.localeCompare(b.name)));
-    Store.asset('india_states.json')
+    const desktop = matchMedia('(width > 920px)');
+    const loadMap = () => Store.asset('india_states.json')
       .then(map => drawMap(map, new Map(states.map(s => [s.code, s]))))
       .catch(() => $('#imap-host').hidden = true);
+    if (desktop.matches) loadMap();
+    else desktop.addEventListener('change', loadMap, {once: true});
   }).catch(() => { status.textContent = 'Could not load states. Reload to retry.'; });
 
   function drawMap(map, live) {
@@ -147,12 +167,14 @@
       const rec = live.get(code);
       if (rec) {
         p.setAttribute('class', 'live');
-        const openState = () => { location.href = PORTAL.root + rec.st + '/explore.html'; };
+        warmOnIntent(p, rec);
+        const openState = () => { location.href = PORTAL.root + rec.st + '/explore' + suffix; };
         if (positions[code]) {
           const [x, y, tx, ty] = positions[code];
           const label = Engine.el('text', {
             x: tx, y: ty - 7, 'text-anchor': tx < x ? 'middle' : 'start'
           }, rec.name);
+          warmOnIntent(label, rec);
           label.addEventListener('click', openState);
           labels.append(
             Engine.el('line', {x1: x, y1: y, x2: tx, y2: ty}),

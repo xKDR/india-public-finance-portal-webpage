@@ -11,11 +11,18 @@ await scan(site);
 const home=await fs.readFile(path.join(site,'index.html'),'utf8');
 if(!home.includes('id="budget-search"') || !home.includes('js/landing.js'))throw Error('Missing home search');
 if (!home.includes('id="coverageStates"')) throw Error('Missing coverage state selector');
+for (const file of ['data/states.json', 'data/compare/index.json', 'assets/india_states.json']) {
+  if (!home.includes(`rel="preload" as="fetch" crossorigin href="./public-finance/${file}"`))
+    throw Error('Missing homepage preload for ' + file);
+}
 const data=path.join(site,'public-finance/data');
 const sj=JSON.parse(await fs.readFile(`${data}/states.json`,'utf8'));
 const cix=JSON.parse(await fs.readFile(`${data}/compare/index.json`,'utf8'));
 for(const S of STATES){
  const ix=JSON.parse(await fs.readFile(`${data}/${S.st}/index.json`,'utf8'));
+ const summary = sj.states.find(s => s.st === S.st);
+ if (summary?.leaf_rows !== ix.n_leaf_rows || JSON.stringify(summary.doc_years) !== JSON.stringify(ix.doc_years))
+   throw Error(S.st + ': coverage summary differs from the explorer');
  const quality = JSON.parse(await fs.readFile(`${data}/${S.st}/quality.json`, 'utf8'));
  for (const year of ix.doc_years) {
    const row = quality.years[year];
@@ -24,6 +31,8 @@ for(const S of STATES){
  }
  for (const page of ['explore', 'series', 'dashboard']) {
    const html = await fs.readFile(path.join(site, 'public-finance', S.st, page + '.html'), 'utf8');
+   if (!html.includes(`rel="preload" as="fetch" crossorigin href="../data/${S.st}/index.json"`))
+     throw Error(`${S.st}: missing index preload on ${page}`);
    if (!html.includes(`?state=${S.st}#coverage`)) throw Error(`${S.st}: missing coverage link on ${page}`);
  }
  for(const vs of Object.values(ix.totals))for(const v of Object.values(vs))if(!Number.isFinite(v))throw Error(`${S.st}: invalid total`);

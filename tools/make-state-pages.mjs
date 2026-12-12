@@ -19,7 +19,7 @@ for (const S of STATES) {
     let h = await fs.readFile(path.join(pf, 'ka', page + '.html'), 'utf8');
     h = h.replace('<p class="kicker">Karnataka · state finances</p>',
       `<p class="kicker">${esc(S.name)}${native} · state finances</p>`);
-    h = h.replaceAll('../ka/', `../${S.st}/`).replaceAll('state=ka', `state=${S.st}`)
+    h = h.replaceAll('../data/ka/', `../data/${S.st}/`).replaceAll('../ka/', `../${S.st}/`).replaceAll('state=ka', `state=${S.st}`)
       .replaceAll("state:'ka'", `state:'${S.st}'`).replaceAll('Karnataka', esc(S.name));
     if (S.pending) {
       const details = page === 'explore'
