@@ -3,105 +3,55 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>India Public Finance</title>
+    <title>State budgets · India Public Finance Lab</title>
     <meta name="description" content="Explore state budget accounts by head and document year, with source references and arithmetic validation results.">
     <link rel="stylesheet" href="./public-finance/css/tokens.css?v=sync10">
-    <link rel="stylesheet" href="./public-finance/css/base.css?v=sync10">
+    <link rel="stylesheet" href="./public-finance/css/base.css?v=states-1">
     <link rel="stylesheet" href="./public-finance/css/controls.css?v=sync10">
-    <link rel="stylesheet" href="./public-finance/css/map.css?v=sync10">
-    <link rel="stylesheet" href="./styles.css?v=sync10">
+    <link rel="stylesheet" href="./public-finance/css/map.css?v=states-3">
+    <link rel="stylesheet" href="./styles.css?v=coverage-1">
   </head>
   <body>
     <div class="site-head">
       <a class="brand" href="./index.html">India Public Finance<span class="dot">·</span>Lab</a>
       <nav aria-label="Site">
-        <a href="./public-finance/index.html">States</a>
-        <a href="explore.html">Explore</a>
-        <a href="./public-finance/compare.html">Compare</a>
+        <a href="./index.html" aria-current="page">States</a>
         <a href="./resources/guide.html">Guide</a>
         <a href="./public-finance/about.html">About</a>
       </nav>
       <span class="sp"></span>
-      <nav aria-label="Utility">
-        <a href="./public-finance/report.html">Report an error</a>
-        <a href="https://github.com/xKDR/india-public-finance-portal">GitHub</a>
+      <nav aria-label="Data">
+        <a href="https://github.com/xKDR/india-public-finance-portal">Data and code ↗</a>
       </nav>
     </div>
-    <nav class="page-toc" aria-label="On this page">
-      <a href="#dataset">Data</a>
-      <a href="#coverage">Coverage</a>
-      <a href="#validation">Validation</a>
-      <a href="#method">Method</a>
-      <a href="#contribute">Contribute</a>
-    </nav>
-
     <main id="top">
-      <section class="portal">
-        <div class="portal-copy">
-          <p class="kicker">India Public Finance</p>
-          <h1>Public budgets.<br><em>Usable data.</em></h1>
-          <p class="lede">
-            Budget figures sit across thousands of PDF pages. We turn those pages into structured
-            tables, retain the source references, and check the accounting relationships.
-            Researchers can then compare spending and explain what the budget means.
-          </p>
-          <div class="actions">
-            <a class="button primary" href="./explore.html#explore">Explore the accounts</a>
-            <a class="button secondary" href="#examples">See worked examples</a>
-          </div>
-          <div class="release-actions" aria-label="Release resources">
-            <a href="./public-finance/index.html">Open the state data</a>
-            <a href="https://github.com/xKDR/india-public-finance-portal/tree/main/karnataka-state-finance" target="_blank" rel="noopener">Browse the data package</a>
-            <a href="https://github.com/xKDR/india-public-finance-portal/archive/refs/heads/main.zip" target="_blank" rel="noopener">Download the repository archive</a>
-          </div>
-          <p class="release-note">
-            <strong>Research preview.</strong> Amounts are shown in ₹ crore at current prices. Karnataka covers 2018-19 to 2026-27;
-            the state comparison also includes Tamil Nadu, Bihar and Maharashtra.
-          </p>
+      <section class="state-browser" aria-labelledby="state-title">
+        <div>
+          <h1 id="state-title">India’s state budgets</h1>
+          <p class="intro">Follow state spending from the original budget to the revised estimate and actual expenditure. Search the accounts or trace a spending item over time.</p>
+          <form role="search" id="budget-search">
+            <label for="query">Search by state, major account name or code</label>
+            <input type="search" id="query" placeholder="Try Karnataka, health or 2210" autocomplete="off">
+          </form>
+          <p role="status" id="lmeta">Loading states…</p>
+          <div id="states"></div>
+          <p class="data-note">Research preview · Missing pages can understate totals. <a href="./public-finance/extraction-coverage.html">See coverage gaps</a></p>
         </div>
-
-        <figure class="budget-symbol">
-          <svg viewBox="0 0 640 360" role="img" aria-labelledby="symbolTitle symbolDesc">
-            <title id="symbolTitle">Budget pages become structured data</title>
-            <desc id="symbolDesc">Printed tables connect to an account hierarchy and a reusable grid of records. This is a symbolic illustration.</desc>
-            <defs><pattern id="dotGrid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#cfc5b8"/></pattern></defs>
-            <rect x="12" y="12" width="616" height="320" fill="url(#dotGrid)"/>
-            <circle cx="333" cy="174" r="128" fill="none" stroke="#dcc8a8"/>
-            <circle cx="333" cy="174" r="97" fill="none" stroke="#e8e2dc"/>
-            <g transform="translate(40 49) rotate(-8 92 117)">
-              <rect x="-12" y="-9" width="177" height="227" fill="#e8e2dc" stroke="#cfc5b8"/>
-              <rect x="-5" y="-4" width="177" height="227" fill="#faf7f1" stroke="#c9a25f"/>
-              <rect width="177" height="227" fill="#fdfcfb" stroke="#7b0925" stroke-width="2"/>
-              <rect x="18" y="24" width="83" height="7" fill="#7b0925"/>
-              <rect x="18" y="42" width="130" height="3" fill="#cfc5b8"/>
-              <path d="M18 72H159M18 98H159M18 124H159M18 150H159M18 176H159M18 202H159M18 72V202M89 72V202M124 72V202M159 72V202" stroke="#cfc5b8" fill="none"/>
-              <rect x="20" y="100" width="67" height="22" fill="#dcc8a8"/>
-              <rect x="126" y="152" width="31" height="22" fill="#7b0925"/>
-            </g>
-            <g fill="none" stroke="#7b0925" stroke-width="2">
-              <path d="M213 168H273M273 168V106H337M273 168H337M273 168V230H337"/>
-              <path d="M357 106H408Q425 106 425 124V168H474M357 168H474M357 230H408Q425 230 425 212V168"/>
-            </g>
-            <g fill="#7b0925"><rect x="332" y="96" width="20" height="20"/><rect x="332" y="158" width="20" height="20"/><rect x="332" y="220" width="20" height="20"/></g>
-            <circle cx="273" cy="168" r="6" fill="#c9a25f"/>
-            <g transform="translate(471 79)">
-              <rect width="137" height="182" rx="2" fill="#fdfcfb" stroke="#7b0925" stroke-width="2"/>
-              <rect width="137" height="30" fill="#7b0925"/>
-              <g fill="#c9a25f"><rect x="14" y="45" width="25" height="21"/><rect x="14" y="82" width="25" height="21"/><rect x="14" y="119" width="25" height="21"/></g>
-              <g stroke="#cfc5b8" stroke-width="3"><path d="M53 48H120M53 60H103M53 85H120M53 97H110M53 122H120M53 134H98"/></g>
-              <path d="M14 160H120" stroke="#7b0925" stroke-width="3"/>
-            </g>
-            <g fill="#5d5555" font-size="12" font-weight="650"><text x="54" y="324">SOURCE PAGES</text><text x="285" y="324">ACCOUNT STRUCTURE</text><text x="485" y="324">REUSABLE DATA</text></g>
-          </svg>
-          <figcaption>Keep the account, the amount, and the source together.</figcaption>
-        </figure>
-        <div class="metric-row" id="metrics" aria-label="Karnataka explorer coverage"></div>
+        <figure id="imap-host"></figure>
       </section>
+
+      <nav class="page-toc" aria-label="On this page">
+        <a href="#examples">Worked examples</a>
+        <a href="#dataset">Data</a>
+        <a href="#coverage">Coverage and validation</a>
+        <a href="#method">Method</a>
+        <a href="#contribute">Contribute</a>
+      </nav>
 
       <section id="examples" class="band examples-band">
         <div class="section-heading"><small>Python, R and DuckDB SQL</small></div>
         <div class="examples-intro">
-          <h2>Start with a research question</h2>
+          <h2>Worked examples</h2>
           <p>Use the companion repository's prepared table to reproduce an analysis, inspect its assumptions, and adapt the code to your question.</p>
         </div>
         <div class="example-list">
@@ -143,7 +93,7 @@
           </article>
         </div>
         <div class="examples-footer">
-          <p>The examples use the companion repository's research table. Its year coverage and filters differ from the explorer below.</p>
+          <p>The examples use the companion repository's research table. Its year coverage and filters differ from the state explorers.</p>
           <a class="button secondary" href="./resources/results.html">View example results</a>
         </div>
 
@@ -205,17 +155,20 @@
       <section id="coverage" class="band quality-band">
         <div class="section-heading">
           <span>Coverage and validation</span>
-          <small>Karnataka, 2018-19 to 2026-27</small>
+          <small id="coverageRange" aria-live="polite"></small>
         </div>
+        <nav id="coverageStates" aria-label="Coverage by state"></nav>
+        <p id="coverageStatus" role="status">Loading coverage…</p>
+        <div id="coverageGaps" hidden></div>
+        <div class="metric-row" id="metrics"></div>
         <div class="quality-grid">
           <div class="coverage-table" id="coverageTable"></div>
           <div id="validation" class="quality-explanation">
             <h2>What a pass means</h2>
             <p>
-              Each check compares an extracted total with the sum of its detail rows. A pass
-              means that the difference falls within the specified tolerance. Errors can still
-              remain in figures that add up correctly. A source-page comparison is needed to
-              establish whether the extraction is accurate.
+              A check passes when the figures agree within the state’s tolerance.
+              These checks measure arithmetic consistency. Missing pages and transcription
+              errors can go undetected even when the figures add up.
             </p>
             <div class="validation-list" id="validationList"></div>
           </div>
@@ -304,8 +257,10 @@
     </main>
 
     <div class="foot">
-      <p>India Public Finance Lab is a project of xKDR. Data, code and this site are public on
-        <a href="https://github.com/xKDR/india-public-finance-portal">GitHub</a>.</p>
+      <p>A project of xKDR · <a href="./public-finance/report.html">Report an error</a> ·
+        <a href="https://github.com/xKDR/india-public-finance-portal">GitHub</a> ·
+        <a href="https://github.com/xKDR/india-public-finance-portal/archive/refs/heads/main.zip">Download data</a> ·
+        Map © <a href="https://github.com/datameet/maps">DataMeet contributors</a>, CC BY 4.0</p>
     </div>
 
     <script src="./public-finance/js/engine.js?v=sync10"></script>
@@ -313,6 +268,7 @@
     <script src="./public-finance/js/model.js?v=sync10"></script>
     <script src="./public-finance/js/search.js?v=sync10"></script>
     <script>window.PORTAL = { root: './public-finance/', state: 'ka' };</script>
-    <script src="./app.js?v=explore-page-1"></script>
+    <script src="./public-finance/js/landing.js?v=states-3"></script>
+    <script src="./app.js?v=coverage-1"></script>
   </body>
 </html>
