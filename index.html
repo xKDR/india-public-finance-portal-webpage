@@ -10,6 +10,13 @@
     <link rel="stylesheet" href="./public-finance/css/controls.css?v=sync10">
     <link rel="stylesheet" href="./public-finance/css/map.css?v=states-3">
     <link rel="stylesheet" href="./styles.css?v=coverage-1">
+    <link rel="preload" as="fetch" crossorigin href="./public-finance/data/states.json">
+    <script defer fetchpriority="high" src="./public-finance/js/engine.js?v=sync10"></script>
+    <script defer fetchpriority="high" src="./public-finance/js/store.js?v=sync10"></script>
+    <script defer fetchpriority="high" src="./public-finance/js/landing.js?v=states-4"></script>
+    <link rel="preload" as="fetch" crossorigin href="./public-finance/data/compare/index.json">
+    <link rel="preload" as="fetch" crossorigin href="./public-finance/assets/india_states.json" fetchpriority="low" media="(width > 920px)">
+    <script defer src="./app.js?v=coverage-2"></script>
   </head>
   <body>
     <div class="site-head">
@@ -263,12 +270,6 @@
         Map © <a href="https://github.com/datameet/maps">DataMeet contributors</a>, CC BY 4.0</p>
     </div>
 
-    <script src="./public-finance/js/engine.js?v=sync10"></script>
-    <script src="./public-finance/js/store.js?v=sync10"></script>
-    <script src="./public-finance/js/model.js?v=sync10"></script>
-    <script src="./public-finance/js/search.js?v=sync10"></script>
     <script>window.PORTAL = { root: './public-finance/', state: 'ka' };</script>
-    <script src="./public-finance/js/landing.js?v=states-3"></script>
-    <script src="./app.js?v=coverage-1"></script>
   </body>
 </html>
