@@ -27,6 +27,8 @@ for(const {st,code:pre,slug} of built){
  let header;const years={},majorFlags=new Map();
  for await(const line of readline.createInterface({input:stream,crlfDelay:Infinity})){
   if(!header){header=csv(line);continue;}const v=csv(line),r=Object.fromEntries(header.map((k,i)=>[k,v[i]]));
+  // The ALL row already includes the four financial columns for the year.
+  if (r.level === 'Year' && r.financial_column_position !== 'ALL') continue;
   if(!['Year','Major-Head'].includes(r.level))continue;
   const key=r.document_year+'|'+(r.major_head_code||'');
   let a=r.level==='Year'?years[r.document_year]:majorFlags.get(key);

@@ -1,6 +1,6 @@
 /* Landing page for India State Budget Data.
 
-   The dataset statistics come from the Karnataka package files that ship
+   The dataset statistics come from the selected state package files that ship
    with the site (index.json, quality.json). The explorer reuses the portal's
    own engine, store, model, and search modules instead of a second copy of
    the data. window.PORTAL points at ./public-finance/, so Store resolves to
@@ -22,11 +22,27 @@ const TABLE_FILES = [
   ["guide.html", "Reference guide for the account hierarchy, additive-row filter, and check IDs."]
 ];
 
-const CHECKS = [
-  ["Within-table reconciliation", "Printed totals only", "Lower-level extracted rows are summed and compared with the corresponding printed total in the same table."],
-  ["Across-table reconciliation", "Matching summaries only", "Extracted totals from one table are compared with the corresponding extracted row in a minor-head or sub-major-head summary table."],
-  ["Pass threshold", "Each financial column", "A comparison passes when its absolute difference is less than 0.01 in the package's stated INR-lakh unit."]
-];
+// The published checks use each package's own units and tolerance.
+const VALIDATION_RULES = {
+  ka: {
+    within: "The sum of object heads is checked against the printed totals in the same table.",
+    across: "Minor and sub-major head totals are checked against the corresponding summary tables.",
+    threshold: "The absolute difference can be at most ₹1,000 (0.01 lakh)."
+  },
+  tn: {
+    within: "Sub-detailed heads are added to check detailed head totals. Further checks follow the hierarchy up the table.",
+    threshold: "The absolute difference must be less than ₹500. Amounts are printed in whole thousands of rupees, so they must match exactly."
+  },
+  br: {
+    within: "Checks follow the hierarchy from object heads to major heads. Voted and charged amounts must also add up to the major head total.",
+    threshold: "The absolute difference must be less than ₹0.01 (one paisa)."
+  },
+  mh: {
+    within: "Checks add up lower-level entries and verify that voted and charged amounts agree with the printed total.",
+    across: "Checks match minor head totals to summaries and verify that gross expenditure minus recoveries equals net expenditure.",
+    threshold: "The absolute difference must be less than ₹10. The source tables use thousands of rupees."
+  }
+};
 
 const SQL_RECIPE = `-- One year of Karnataka budget rows, safe detail rows only.
 CREATE TABLE ka_budget_2024_25 AS
@@ -50,10 +66,8 @@ const exploreTemplate = document.querySelector('.pf-explore')?.innerHTML || '';
 let stateSwitchToken=0;
 const crore = (v) => v == null ? null : v / IX.crore_div;
 
-let IX = null;                 // the Karnataka index
+let IX = null;                 // selected explorer index
 let DY = null;                 // selected document year
-let STATE_META = null;         // Karnataka entry from states.json
-let QUALITY = null;            // per-year reconciliation summary
 const models = new Map();      // major code -> wrapped shard
 const open = new Set();        // expanded row keys
 let filterQuery = "";
@@ -170,15 +184,13 @@ const key = (mj, trail) => mj + ":" + trail.join(">");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* --------------------------------------------------------------- static */
-function renderMetrics() {
-  const latestYear = IX.doc_years[IX.doc_years.length - 1];
-  const latestPass = QUALITY?.years?.[latestYear]?.pp ?? STATE_META?.pass?.pct;
-  const leafRows = STATE_META?.leaf_rows ?? IX.n_leaf_rows;
+function renderMetrics(index, quality) {
+  const latestYear = index.doc_years.at(-1);
+  const latestPass = quality?.years[latestYear]?.pp;
   const metrics = [
-    [Engine.nfIN(IX.doc_years.length), "document years in the explorer"],
-    [Engine.nfIN(leafRows), "detail rows in the explorer index"],
-    [latestPass == null ? Engine.nfIN(IX.majors.length) : `${Number(latestPass).toFixed(2)}%`,
-      latestPass == null ? "major heads in the explorer" : `checks passed in ${latestYear}`]
+    [Engine.nfIN(index.doc_years.length), "document years in the explorer"],
+    [Engine.nfIN(index.n_leaf_rows), "detail rows in the explorer index"],
+    [Number.isFinite(latestPass) ? latestPass.toFixed(2) + "%" : "–", "checks passed in " + latestYear]
   ];
   $("#metrics").innerHTML = metrics
     .map(([value, label]) => `<div class="metric"><strong>${esc(value)}</strong><span>${esc(label)}</span></div>`)
@@ -191,9 +203,16 @@ function renderTables() {
     .join("");
 }
 
-function renderChecks() {
-  $("#validationList").innerHTML = CHECKS
-    .map(([check, status, detail]) => `<div class="validation-row"><strong>${esc(check)}</strong><span>${esc(status)}</span><span>${esc(detail)}</span></div>`)
+function renderChecks(state) {
+  const rule = VALIDATION_RULES[state.st];
+  const checks = [];
+  if (rule) {
+    checks.push(["Within-table checks", rule.within]);
+    if (rule.across) checks.push(["Across-table checks", rule.across]);
+    checks.push(["Pass threshold", rule.threshold]);
+  }
+  $("#validationList").innerHTML = checks
+    .map(([check, detail]) => `<div class="validation-row"><strong>${esc(check)}</strong><span>${esc(detail)}</span></div>`)
     .join("");
 }
 
@@ -262,11 +281,11 @@ async function exportVisibleAccounts() {
 }
 
 /* --------------------------------------------------------------- data */
-function renderHeatmap(qualityError = false) {
+function renderHeatmap(index, quality) {
   if (!$("#coverageHeatmap")) return;
   const cells = [];
-  for (const year of IX.doc_years) {
-    const rec = QUALITY?.years?.[year];
+  for (const year of index.doc_years) {
+    const rec = quality?.years?.[year];
     const pp = Number.isFinite(rec?.pp) ? rec.pp : null;
     const title = pp == null
       ? `${year}: reconciliation quality unavailable`
@@ -280,34 +299,110 @@ function renderHeatmap(qualityError = false) {
   if (subtitle) subtitle.textContent = "printed-total checks by document year";
   const legend = document.querySelector(".heatmap-shell .legend");
   if (legend) {
-    legend.innerHTML = `<span>${qualityError
+    legend.innerHTML = `<span>${!quality
       ? "Quality data is unavailable. Document years come from the explorer index."
       : "Each percentage is the share of printed-total checks that passed."}</span>`;
   }
 }
 
-function renderCoverageList(qualityError = false) {
-  const rows = IX.doc_years.map((year) => {
-    const rec = QUALITY?.years?.[year];
+function renderCoverageList(index, quality) {
+  const rows = index.doc_years.map((year) => {
+    const rec = quality?.years?.[year];
     const pass = Number.isFinite(rec?.pp) ? `${rec.pp.toFixed(2)}%` : "–";
     const agreement = Number.isFinite(rec?.mu) ? `${rec.mu.toFixed(2)}%` : "–";
     const count = Number.isFinite(rec?.n) ? Engine.nfIN(rec.n) : "–";
     return `<tr><th scope="row">${esc(year)}</th><td>${count}</td><td>${pass}</td><td>${agreement}</td></tr>`;
   }).join("");
   const host = $("#coverageTable");
-  host.innerHTML = `<table class="coverage-data">
-    <thead><tr><th scope="col">Document year</th><th scope="col">Comparisons</th><th scope="col">Checks passed</th><th scope="col">Mean amount agreement</th></tr></thead>
+  const headings = [
+    ["Document year", "Year"],
+    ["Comparisons", "Checks"],
+    ["Checks passed", "Passed"],
+    ["Mean amount agreement", "Mean agreement"]
+  ].map(([full, short]) => `<th scope="col" aria-label="${full}">
+    <span class="full-label">${full}</span><span class="short-label">${short}</span>
+  </th>`).join("");
+  host.innerHTML = `<table class="coverage-data" aria-label="${esc(index.name)} annual checks">
+    <thead><tr>${headings}</tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
-  let note = host.querySelector(".coverage-note");
-  if (!note) {
-    note = document.createElement("p");
-    note.className = "coverage-note";
-    host.append(note);
+  const note = document.createElement("p");
+  note.className = "coverage-note";
+  note.textContent = quality
+    ? "Checks passed shows the share of comparisons within tolerance. Mean amount agreement measures how closely the amounts match, on a scale from 0% to 100%."
+    : "Annual check results are unavailable. Reload to try again.";
+  host.append(note);
+}
+
+function showCoverageGaps(state, years) {
+  const host = $("#coverageGaps");
+  host.replaceChildren();
+  const missing = [];
+  for (let y = parseInt(years[0]); y < parseInt(years.at(-1)); y++) {
+    const year = y + "-" + String(y + 1).slice(-2);
+    if (!years.includes(year)) missing.push(year);
   }
-  note.textContent = qualityError
-    ? "Per-year quality data could not be loaded. The explorer and its document-year index remain available."
-    : "Checks passed is the share of comparisons within tolerance. Each comparison also scores 100% minus its percentage difference from the extracted total, with a minimum score of zero. Mean amount agreement averages these scores. Source-page accuracy requires a separate check.";
+  if (missing.length) host.append("The archive lacks the " + missing.join(" and ") + " budget documents. ");
+  if (state.pending) {
+    const details = document.createElement("a");
+    details.href = "./public-finance/extraction-coverage.html#" + state.st;
+    details.textContent = "See affected accounts";
+    host.append(Engine.nfIN(state.pending.pages) + " pages still need extraction. " +
+      "Totals for affected accounts are understated. ", details);
+  }
+  host.hidden = !host.childNodes.length;
+}
+
+async function setupCoverage() {
+  const nav = $("#coverageStates");
+  const status = $("#coverageStatus");
+  const { states } = await Store.states();
+  const requested = new URLSearchParams(location.search).get("state");
+  const initial = states.find(s => s.st === requested) || states.find(s => s.st === "ka") || states[0];
+  let selected;
+  async function select(state) {
+    selected = state;
+    for (const link of nav.children) {
+      if (link.dataset.state === state.st) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+    status.textContent = "Loading " + state.name + "…";
+    $("#coverageGaps").hidden = true;
+    for (const id of ["#coverageRange", "#metrics", "#coverageTable", "#validationList"]) {
+      $(id).replaceChildren();
+    }
+    try {
+      const [index, quality] = await Promise.all([
+        Store.index(state.st), Store.quality(state.st).catch(() => null)
+      ]);
+      if (selected !== state) return;
+      const years = index.doc_years;
+      $("#coverageRange").textContent = state.name + ", " + years[0] + " to " + years.at(-1);
+      $("#metrics").setAttribute("aria-label", state.name + " explorer coverage");
+      showCoverageGaps(state, years);
+      renderMetrics(index, quality);
+      renderHeatmap(index, quality);
+      renderCoverageList(index, quality);
+      renderChecks(state);
+      status.textContent = "";
+    } catch {
+      if (selected === state) status.textContent = "Could not load " + state.name + ". Select the state to retry.";
+    }
+  }
+  for (const state of [...states].sort((a, b) => a.name.localeCompare(b.name))) {
+    const link = document.createElement("a");
+    link.href = "?state=" + state.st + "#coverage";
+    link.dataset.state = state.st;
+    link.textContent = state.name;
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.replaceState(null, "", link.href);
+      select(state);
+    });
+    nav.append(link);
+  }
+  await select(initial);
 }
 
 /* ------------------------------------------------------------- helper */
@@ -562,28 +657,23 @@ async function setupHealthExample() {
 /* ---------------------------------------------------------------- boot */
 setupHealthExample();
 setupUseCase();
-// The landing-page examples and coverage describe Karnataka. State tabs
-// select only the Explore workspace and its repository-backed data.
-Promise.all([Store.index('ka'),Store.states().catch(()=>null),Store.quality('ka').catch(()=>null),Store.get(PORTAL.root+'data/provenance.json').catch(()=>null)])
-  .then(async ([index,stateList,quality,provenance]) => {
-    IX = index;QUALITY=quality;PROVENANCE=provenance;
-    STATE_META=stateList?.states?.find(s=>s.st==='ka')||null;
-    if($('#metrics')){
-    renderMetrics();
-    renderHeatmap();
-    renderTables();
-    renderCoverageList();
-    renderChecks();
-    setupSql();
-    }
-    IX=STATE==='ka'?index:await Store.index(STATE);
-    if($('.pf-explore')){
-    setupExplorer();
-    $("#pfMeta").textContent = `${IX.name}: ${Engine.nfIN(IX.n_leaf_rows)} detail rows across ${IX.doc_years.length} document years, with ${Engine.nfIN(IX.majors.length)} major heads in the explorer.`;
-    }
-
-  })
-  .catch((err) => {
-    const note = $("#pfNote");
-    if (note) note.textContent = "Could not load the explorer index: " + err.message;
+if ($("#coverageStates")) {
+  renderTables();
+  setupSql();
+  setupCoverage().catch(() => {
+    $("#coverageStatus").textContent = "Could not load the state list. Reload to try again.";
   });
+}
+
+if ($(".pf-explore")) {
+  Promise.all([Store.index(STATE), Store.get(PORTAL.root + "data/provenance.json").catch(() => null)])
+    .then(([index, provenance]) => {
+      IX = index;
+      PROVENANCE = provenance;
+      setupExplorer();
+      $("#pfMeta").textContent = `${IX.name}: ${Engine.nfIN(IX.n_leaf_rows)} detail rows across ${IX.doc_years.length} document years, with ${Engine.nfIN(IX.majors.length)} major heads in the explorer.`;
+    })
+    .catch(err => {
+      $("#pfNote").textContent = "Could not load the explorer index: " + err.message;
+    });
+}

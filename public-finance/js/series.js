@@ -405,6 +405,7 @@
       host.append(s);
       return;
     }
+    const canCombine = S.sel.filter(key => !S.groups.has(key)).length > 1;
     for (const key of S.sel) {
       const chip = document.createElement('span');
       chip.className = 'schip';
@@ -437,7 +438,7 @@
         cb.addEventListener('change', () => {
           cb.checked ? S.marked.add(key) : S.marked.delete(key);
         });
-        chip.append(cb);
+        if (canCombine) chip.append(cb);
         const cd = document.createElement('span');
         cd.className = 'code';
         cd.textContent = displayCode(key);
@@ -464,7 +465,7 @@
     gb.className = 'btn sm';
     gb.textContent = 'Combine ticked into one line';
     gb.addEventListener('click', makeGroup);
-    host.append(gb);
+    if (canCombine) host.append(gb);
   }
 
   /* ------------------------------------------------------------ picker */
@@ -678,9 +679,7 @@
     buildControls();
     $('#sfrom').value = S.from; $('#sto').value = S.to;
     $('#smeta').textContent = 'Fiscal years ' + ix.fys[0] + ' to '
-      + ix.fys[ix.fys.length - 1] + ' · BE, RE and Actuals each cover a '
-      + 'different span; a missing stretch of line is a year not printed '
-      + 'yet, not a zero.';
+      + ix.fys[ix.fys.length - 1] + ' · Gaps mean missing figures, not zero.';
     render();
   }).catch(err => {
     $('#splot').textContent = 'Could not load the data: ' + err.message;

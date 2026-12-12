@@ -11,14 +11,7 @@
     justify-content:space-between;gap:8px}
   .xside h3 .caret{display:inline-block}
   .xside.closed #xside-body{display:none}
-  .xhead,.xrow{grid-template-columns:minmax(280px,1fr) 56px 108px 108px 108px}
-  .xrow .xshare .track{display:none}
-  /* below this width .xwrap needs its own horizontal scrollbar, which
-     makes it a scroll container and breaks position:sticky against the
-     page for .xhead and .xrow.stick, accepted, ancestor rows stop
-     pinning on narrow screens where the tree is already narrower */
-  .xwrap{overflow-x:auto}
-  .xrow.stick{position:static}}
+}
 
 .xtree{min-width:940px;--xheadH:44px;--xrowH:29px}
 
@@ -221,3 +214,30 @@ button.bt[aria-expanded="true"] .bx{display:inline-block;transform:rotate(180deg
 /* Tile labels run to one or two lines; reserve two so every figure in
    the overview row sits on the same baseline. */
 .overview .stat .lab{line-height:1.3;min-height:2.6em}
+
+.budget-summary{margin:10px 0;font-size:15px}
+.budget-summary summary{cursor:pointer;color:var(--accent);width:fit-content}
+.controls .searchwrap{flex:1 1 280px;max-width:420px;min-width:0}
+#xsearch{min-width:0}
+#xsearch input{padding-left:32px;max-width:none;font-size:16px}
+@media(max-width:640px){
+  .controls .searchwrap{flex-basis:100%;max-width:none}
+}
+@media(max-width:1020px){
+  .xlayout{grid-template-columns:minmax(0,1fr)}
+  .xtree{min-width:0}
+  .xhead,.xrow{grid-template-columns:17% repeat(3,minmax(0,1fr));gap:5px}
+  .xhead .lbl,.xrow .lead{grid-column:1/-1}
+  .xrow .lead{padding-left:calc(var(--depth,0) * 10px);gap:5px}
+  .xrow .kids{display:none}
+  .xrow .name{white-space:normal;overflow-wrap:anywhere}
+  .xrow .xshare{justify-content:flex-end}
+  .xrow .xshare .track{display:none}
+  .xrow.stick{position:static}
+  .xwrap{overflow:visible}
+  .xhead{top:64px}
+}
+@media(max-width:640px){
+  .xhead{top:0}
+  .xrow .amt{font-size:12px}
+}

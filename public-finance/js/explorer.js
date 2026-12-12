@@ -1105,13 +1105,6 @@
     if (!dm) {
       out.push(mk('dashboard.html#p=' + path, 'Explore in the dashboard →'));
       out.push(mk('series.html#add=' + path, 'See over time →'));
-      /* states are only comparable at major/sub-major/minor level */
-      const lastLv = trail.length ? model.nodes[trail[trail.length - 1]].lv : null;
-      if (!trail.length || lastLv === 'sm' || lastLv === 'mn') {
-        const cpath = [mj].concat(codes).join('-');
-        out.push(mk(ROOT + 'compare.html#c=' + cpath + '!' + ST,
-          'Compare across states →'));
-      }
     }
     let pdf = null, dyLab = null;
     const pg = b ? b.pg : null;
@@ -1257,6 +1250,8 @@
           ? S.sel.trail.map(id => model.nodes[id].code) : []).join('.');
       }
     }
+    $('.state-nav a[href*="series.html"]').href =
+      'series.html' + (h.open && !S.sel.dm ? '#add=' + encodeURIComponent(h.open) : '');
     Common.writeHash(h);
   }
 
@@ -1438,15 +1433,16 @@
     S.from = Math.max(0, ix.fys.length - 5);
     S.to = ix.fys.length - 1;
     const openPath = loadHash();
-    $('#xmeta').textContent = ix.majors.length + ' major heads · '
-      + Engine.nfIN(ix.n_leaf_rows) + ' printed account lines · document '
-      + 'years ' + ix.doc_years[0] + ' to '
-      + ix.doc_years[ix.doc_years.length - 1] + ' · amounts in ₹ crore, '
-      + 'summed from the additive leaf rows';
+    $('#xmeta').textContent = 'Budget documents from ' + ix.doc_years[0] + ' to '
+      + ix.doc_years[ix.doc_years.length - 1] + ' · Amounts in ₹ crore';
     buildControls();
     wireSearch();
     wireSidePanel();
-    drawOverview();
+    const summary = $('.budget-summary');
+    summary.addEventListener('toggle', () => {
+      if (summary.open && !$('#xoverview').childElementCount) drawOverview();
+    });
+    if (summary.open) drawOverview();
     draw();
     if (openPath) navigateTo(openPath);
   }).catch(err => {

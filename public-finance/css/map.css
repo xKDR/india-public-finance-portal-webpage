@@ -1,14 +1,117 @@
-/* Landing page: India map hero + state cards. */
+/* State directory */
+.state-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: 4vw;
+  padding: 38px var(--gutter) 30px;
+  align-items: start;
+}
+.state-browser h1 {
+  font-weight: bold;
+  font-size: clamp(38px, 4.2vw, 60px);
+}
+.state-browser .intro {
+  margin: 12px 0 20px;
+  max-width: 68ch;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+}
+#budget-search label {
+  display: block;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+#budget-search input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--axis);
+  background: var(--surface);
+  border-radius: 0;
+  font-size: 16px;
+}
+#lmeta, .state-browser .data-note {
+  font-size: 14px;
+  color: var(--ink-2);
+  margin: 14px 0 0;
+}
+#lmeta:empty { display: none }
+#states { margin-top: 12px }
+.state-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(16px, 2.1vw, 36px);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.state-views { display: flex; gap: inherit; grid-column: -2; white-space: nowrap }
+.state-row strong, .state-row span { display: block }
+.state-row strong { font-family: var(--serif); font-size: 21px; line-height: 1.25 }
+.state-row strong a { color: var(--maroon); text-decoration: none }
+.state-row strong a:is(:hover, :focus-visible) { text-decoration: underline }
+.state-row span { font-size: 14px; color: var(--muted) }
+.state-row .estimate {
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+}
+.estimate span { font-size: 12.5px; font-weight: 400 }
+.state-views a, .state-row span a, .data-note a { color: var(--accent) }
+.state-views a { font-size: 15px; font-weight: 600; padding: 10px 0; text-decoration: none }
+.state-views a:hover { text-decoration: underline }
+#states button { margin-top: 14px }
+#imap-host { margin: 8px auto 0; width: 100%; max-width: 490px }
+.map-labels { pointer-events: none }
+.map-labels line { stroke: var(--ink-2); stroke-width: 1.2 }
+.map-labels circle { fill: var(--surface); stroke: var(--accent) }
+.map-labels text {
+  pointer-events: auto;
+  cursor: pointer;
+  fill: var(--maroon-deep);
+  stroke: var(--paper);
+  stroke-width: 5px;
+  paint-order: stroke;
+  font-size: 19px;
+  font-weight: 600;
+}
 
-.hero{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:40px;
-  align-items:center;margin:10px 0 26px}
-@media (max-width:900px){.hero{grid-template-columns:1fr}}
-
+@media (max-width: 1080px) {
+  .state-browser { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px }
+  #imap-host { margin-top: 76px }
+  .state-row { gap: 14px }
+}
+@media (max-width: 920px) {
+  .state-browser { grid-template-columns: 1fr; padding: 26px 20px }
+  #imap-host { display: none }
+}
+@media (max-width: 680px) {
+  .site-head nav[aria-label="Data"] { display: none }
+  .state-browser h1 { font-size: clamp(30px, 8.6vw, 40px) }
+  .state-browser .intro { font-size: 16px; margin: 8px 0 14px }
+  .state-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px }
+  .state-views { grid-column: 1 / -1; gap: 22px }
+  .state-row:not(:has(.estimate)) > div:first-child { grid-column: 1 / -1 }
+  .state-row .estimate { font-size: 14px }
+  .state-row span { font-size: 12.5px }
+  .state-views a { justify-self: start; padding: 8px 0 2px }
+}
+@media (max-width: 360px) {
+  .state-browser { padding-inline: 14px }
+  .state-browser h1 { font-size: 28px }
+  .state-row strong { font-size: 18px }
+  .state-row span { font-size: 11.5px }
+  .estimate span { max-width: 110px }
+}
 .imap{width:100%;height:auto;display:block}
 .imap path{fill:var(--ground-2);stroke:var(--surface);stroke-width:1;
   transition:fill .12s}
-.imap path.live{cursor:pointer}
-.imap path.hot{fill:var(--b1) !important}
+.imap path.live{cursor:pointer;fill:var(--accent)}
+.imap path.hot,.imap path.live:focus{fill:var(--coral-deep)}
 
 .maptip{position:absolute;pointer-events:none;z-index:10;
   background:var(--surface);border:var(--ctl-border);
@@ -17,26 +120,3 @@
 .maptip.on{opacity:1}
 .maptip b{display:block;font-size:14px}
 .maptip .d{color:var(--ink-2);font-size:12.5px}
-
-.hero-copy h1.portal-title{font-size:clamp(34px,4.2vw,54px);line-height:1.08;
-  margin:0 0 10px;font-weight:700;letter-spacing:-.015em}
-.hero-copy .tagline{font-size:19px;font-weight:600;color:var(--ink);
-  margin:0 0 12px}
-.hero-copy .lede{font-size:16.5px;color:var(--ink-2);max-width:54ch;
-  margin:0 0 18px}
-.hero-copy .cta{display:flex;gap:12px;flex-wrap:wrap}
-
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
-  gap:22px;margin:8px 0 30px}
-.scard{background:var(--surface);border:var(--ctl-border);
-  box-shadow:var(--ctl-shadow);padding:20px 22px;display:flex;
-  flex-direction:column;gap:12px}
-.scard .top{display:flex;gap:16px;align-items:center}
-.scard .mini{flex:0 0 84px;height:84px}
-.scard .mini path{fill:var(--b4);stroke:none}
-.scard h2{margin:0;font-size:20px;letter-spacing:-.01em}
-.scard .yrs{font-size:12.5px;color:var(--muted)}
-.scard .stats{display:flex;gap:26px;flex-wrap:wrap}
-.scard .links{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
-.scard.soon{opacity:.65;box-shadow:none}
-.scard.soon h2{color:var(--muted)}
